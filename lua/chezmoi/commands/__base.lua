@@ -38,9 +38,15 @@ function M.execute(opts)
     error("'chezmoi " .. opts.cmd .. "'" .. "exited with an error:\n" .. data)
   end
 
+  -- chezmoi may prompt for input (e.g. 'apply' on a target modified outside
+  -- chezmoi). Since the job runs synchronously, such a prompt would block
+  -- Neovim's main loop. '--no-tty' stops chezmoi from reading the controlling
+  -- terminal and 'interactive = false' closes stdin, so prompts fail
+  -- immediately with an error instead of hanging.
   local job = Job:new {
     command = "chezmoi",
-    args = vim.iter({ opts.cmd, opts.targets, opts.args }):flatten():totable(),
+    args = vim.iter({ opts.cmd, "--no-tty", opts.targets, opts.args }):flatten():totable(),
+    interactive = false,
     on_stderr = opts.on_stderr or on_stderr_default,
     on_exit = opts.on_exit,
   }
